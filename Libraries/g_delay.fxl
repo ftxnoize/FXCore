@@ -61,7 +61,7 @@
 	</sub>
 	<sub>
 		<name>con_delay</name>
-		<desc>Controlled delay could be POT, LFO, etc, use switches to select /1, /2 /3 or /4 for quarter, 8th, triplet or 16th</desc>
+		<desc>Controlled delay could be POT, LFO, etc, use switches to select /1, /2 /3 or /4 for quarter, 8th, triplet or 16th; integrated output DC blocker requires two distinct unused MR registers.</desc>
 		<param>
 			<name>in</name>
 			<side>L</side>
@@ -89,6 +89,18 @@
 			<side>R</side>
 			<type>MREG</type>
 			<desc>MREG holding delayed signal</desc>
+		</param>
+		<param>
+			<name>prev_x</name>
+			<side>B</side>
+			<type>MREG</type>
+			<desc>Unused MR for previous delay sample</desc>
+		</param>
+		<param>
+			<name>prev_y</name>
+			<side>B</side>
+			<type>MREG</type>
+			<desc>Separate unused MR for previous filtered output</desc>
 		</param>
 		<code>
 			/****************************************************
@@ -119,6 +131,16 @@
 			div4: multri    r0, 0.25
 			cpy_cc    r0, acc32
 			go_delay: interp    r0, delay
+			; DC blocker: y[n] = x[n] - x[n-1] + 0.999*y[n-1]
+			cpy_cc    r0, acc32
+			cpy_cm    r1, prev_x
+			cpy_mc    prev_x, r0
+			subs      r0, r1
+			cpy_cc    r2, acc32
+			cpy_cm    r1, prev_y
+			multri    r1, 0.999
+			adds      r2, acc32
+			cpy_mc    prev_y, acc32
 			cpy_mc    OUT, acc32
 			cpy_cm    acc32, IN
 			wrdel     delay, acc32
